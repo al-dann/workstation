@@ -6,8 +6,10 @@
 SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/statusline.sh"
 PASS=0
 FAIL=0
-TMPDIRS=()
-trap 'rm -rf "${TMPDIRS[@]}"' EXIT
+# Fixture dirs are created inside $(...) subshells, so they are recorded in a file (an
+# array would not survive the subshell) and removed on exit.
+TMPLIST=$(mktemp)
+trap 'while IFS= read -r d; do rm -rf "$d"; done <"$TMPLIST"; rm -f "$TMPLIST"' EXIT
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -47,7 +49,7 @@ make_git_repo() {
   local branch="$1" basedir="${2:-/tmp}"
   local dir
   dir=$(mktemp -d "${basedir}/tst_sl_XXXXXX")
-  TMPDIRS+=("$dir")
+  printf '%s\n' "$dir" >>"$TMPLIST"
   git -C "$dir" init -q
   git -C "$dir" symbolic-ref HEAD "refs/heads/$branch"
   echo "$dir"
@@ -57,7 +59,7 @@ make_plain_dir() {
   local basedir="${1:-/tmp}"
   local dir
   dir=$(mktemp -d "${basedir}/tst_sl_XXXXXX")
-  TMPDIRS+=("$dir")
+  printf '%s\n' "$dir" >>"$TMPLIST"
   echo "$dir"
 }
 
