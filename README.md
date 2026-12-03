@@ -64,7 +64,7 @@ to this repo's `.zprofile` (after step 2, because the installer follows `ZDOTDIR
 ### 2. The config
 
 ```sh
-git clone https://github.com/al-dann/workstation ~/.config/zsh
+git clone https://github.com/al-dann/workstation ~/.config/zsh   # zsh reads its config from here (ZDOTDIR)
 ```
 
 HTTPS, because there is no SSH key yet; step 5 switches the remote to SSH.
