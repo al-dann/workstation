@@ -1,0 +1,218 @@
+#!/usr/bin/env bash
+# tools-outdated — read-only: compare every version pinned in this repo with upstream and
+# name the newest release at least --days (default 7) old, the same cooldown dependabot uses.
+#
+#   bump   a newer release is old enough: change the pin (on a branch, with a PR)
+#   wait   newer releases exist, all younger than the cooldown: nothing to do yet
+#   ok     the pin is the newest release old enough
+#   ?      upstream lookup failed, or the pinned version is not listed upstream
+#   MOVED  a plugin's tag now points at another commit than the pinned SHA: investigate
+#
+# Covers tools/gup.json, bin/install-uv, plugins.zsh, the pre-commit pin (CI + README),
+# and the Go, Nerd Font and lf icons versions in README.md. GitHub Actions and pre-commit
+# hook revisions are dependabot's. Needs curl, jq and git; uses `gh api` when gh has a
+# token (higher GitHub rate limit), else anonymous API calls. Changes nothing.
+# Exit status: the number of bump and MOVED lines.
+#
+# Usage: tools-outdated [--days N]
+set -euo pipefail
+
+days=7
+PICKED=""
+
+# age_days <ISO 8601 time> -> whole days since then ("" if unknown).
+# TOOLS_OUTDATED_NOW (epoch seconds) fixes "now", for the tests.
+age_days() {
+  [ -n "${1:-}" ] || return 0
+  jq -rn --arg t "$1" --arg now "${TOOLS_OUTDATED_NOW:-}" '
+    (if $now == "" then now else ($now | tonumber) end) as $n
+    | ($t | sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "Z")) as $iso
+    | (($n - ($iso | fromdateiso8601)) / 86400 | floor)' 2>/dev/null || true
+}
+
+# judge <label> <pinned> [date-function]
+# stdin: upstream releases, newest first, one per line: "version[<TAB>ISO time]". A line
+# without a time asks <date-function> <version>, so only versions above the pin cost a lookup.
+# Sets PICKED to the version to bump to (when judge runs in the current shell).
+judge() {
+  local label=$1 pinned=$2 datefn=${3:-}
+  local ver date age newest="" newest_age="" pick="" pick_date="" found=0
+  PICKED=""
+  while IFS=$'\t' read -r ver date; do
+    [ -n "$ver" ] || continue
+    if [ "$ver" = "$pinned" ]; then
+      found=1
+      break
+    fi
+    if [ -z "${date:-}" ] && [ -n "$datefn" ]; then date=$("$datefn" "$ver" || true); fi
+    age=$(age_days "${date:-}")
+    if [ -z "$newest" ]; then newest=$ver newest_age=$age; fi
+    if [ -n "$age" ] && [ "$age" -ge "$days" ]; then
+      pick=$ver pick_date=${date%%T*}
+      break
+    fi
+  done
+  if [ -n "$pick" ]; then
+    printf '  bump   %-30s %s -> %s (%s)' "$label" "$pinned" "$pick" "$pick_date"
+    [ "$newest" != "$pick" ] && printf '; waiting: %s (%s d old)' "$newest" "${newest_age:-?}"
+    printf '\n'
+    PICKED=$pick
+  elif [ -n "$newest" ]; then
+    printf '  wait   %-30s %s; newer: %s (%s d old)\n' "$label" "$pinned" "$newest" "${newest_age:-?}"
+  elif [ "$found" -eq 1 ]; then
+    printf '  ok     %-30s %s\n' "$label" "$pinned"
+  else
+    printf '  ?      %-30s %s: not found upstream\n' "$label" "$pinned"
+  fi
+}
+
+# Versions (optionally prefixed, e.g. v or r) newest first; drops pre-releases.
+semver_desc() { grep -E "^${1:-}[0-9]+(\.[0-9]+)*\$" | sort -rV || true; }
+
+gh_api() {
+  if command -v gh >/dev/null 2>&1 && gh auth token >/dev/null 2>&1; then
+    gh api "$1"
+  else
+    curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/$1"
+  fi
+}
+
+modenc() { jq -rn --arg m "$1" '$m | gsub("(?<c>[A-Z])"; "!" + (.c | ascii_downcase))'; }
+mod_time() { curl -fsSL "$goproxy/$(modenc "$cur_mod")/@v/$1.info" | jq -r .Time; }
+go_time() { curl -fsSL "$goproxy/golang.org/toolchain/@v/v0.0.1-$1.linux-amd64.info" | jq -r .Time; }
+tag_time() { gh_api "repos/$cur_repo/commits/$1" | jq -r .commit.committer.date; }
+# github_releases <json>: "tag<TAB>published" for published, non-pre-releases, newest version first.
+github_releases() {
+  printf '%s' "$1" | jq -r '.[] | select((.draft or .prerelease) | not) | [.tag_name, .published_at] | @tsv' |
+    sort -t$'\t' -k1,1rV
+}
+
+check_go_tools() {
+  echo "Go tools (tools/gup.json, via ${goproxy#https://})"
+  local path ver name m names label
+  jq -r '.packages[] | [.import_path, .version, .name] | @tsv' "$repo/tools/gup.json" |
+    while IFS=$'\t' read -r path ver name; do
+      # The module is the longest prefix of the import path the proxy knows.
+      m=$path
+      until curl -fsSL -o /dev/null "$goproxy/$(modenc "$m")/@latest" 2>/dev/null; do
+        case "$m" in */*/*) m=${m%/*} ;; *)
+          m=$path
+          break
+          ;;
+        esac
+      done
+      printf '%s\t%s\t%s\n' "$m" "$ver" "$name"
+    done |
+    awk -F'\t' '{ k = $1 "\t" $2; n[k] = (k in n) ? n[k] ", " $3 : $3 } END { for (k in n) print k "\t" n[k] }' |
+    sort -t$'\t' -k3 |
+    while IFS=$'\t' read -r cur_mod ver names; do
+      label=$names
+      [ "${#label}" -gt 30 ] && label="${names%%,*} (+$(printf '%s' "$names" | tr -cd , | wc -c | tr -d ' ') more)"
+      curl -fsSL "$goproxy/$(modenc "$cur_mod")/@v/list" 2>/dev/null | semver_desc v | judge "$label" "$ver" mod_time
+    done
+}
+
+check_uv() {
+  echo "uv (bin/install-uv)"
+  local pin json
+  pin=$(sed -n 's/^version=//p' "$repo/bin/install-uv")
+  json=$(gh_api 'repos/astral-sh/uv/releases?per_page=30' 2>/dev/null || echo '[]')
+  judge "uv" "$pin" < <(github_releases "$json")
+  [ -n "$PICKED" ] || return 0
+  echo "         for bin/install-uv: version=$PICKED"
+  printf '%s' "$json" | jq -r --arg v "$PICKED" '
+    .[] | select(.tag_name == $v) | .assets[]
+    | select(.name | test("^uv-(aarch64-apple-darwin|aarch64-unknown-linux-gnu|x86_64-unknown-linux-gnu)\\.tar\\.gz$"))
+    | "           \(.name | sub("^uv-"; "") | sub("\\.tar\\.gz$"; ""))  sha=\(.digest | sub("^sha256:"; ""))"'
+}
+
+check_plugins() {
+  echo "zsh plugins (plugins.zsh)"
+  local sha tag now_sha
+  awk '$1 ~ /^[^#]+\/[^ ]+$/ && $2 ~ /^[0-9a-f]{40}$/ && $3 == "#" { print $1, $2, $4 }' "$repo/plugins.zsh" |
+    while read -r cur_repo sha tag; do
+      # A tag that moved is a red flag (tags are mutable; the pin is the SHA).
+      now_sha=$(git ls-remote --tags "https://github.com/$cur_repo" "refs/tags/$tag" "refs/tags/$tag^{}" | awk 'END { print $1 }')
+      if [ -n "$now_sha" ] && [ "$now_sha" != "$sha" ]; then
+        printf '  MOVED  %-30s tag %s now points at %s, pinned %s\n' "${cur_repo#*/}" "$tag" "${now_sha:0:12}" "${sha:0:12}"
+      fi
+      git ls-remote --tags --refs "https://github.com/$cur_repo" | awk -F/ '{ print $NF }' |
+        semver_desc v | judge "${cur_repo#*/}" "$tag" tag_time
+    done
+  echo "         a bump: zplugin-diff <name> <tag> to review, then the tag's commit SHA into plugins.zsh"
+}
+
+check_pre_commit() {
+  echo "pre-commit (.github/workflows/checks.yml, README)"
+  local pin others
+  pin=$(sed -n 's/.*pre-commit==\([0-9.]*\).*/\1/p' "$repo/.github/workflows/checks.yml" | head -1)
+  curl -fsSL https://pypi.org/pypi/pre-commit/json 2>/dev/null |
+    jq -r '.releases | to_entries[] | select((.value | length) > 0 and all(.value[]; .yanked | not))
+           | [.key, .value[0].upload_time_iso_8601] | @tsv' |
+    sort -t$'\t' -k1,1rV | grep -E '^[0-9]+(\.[0-9]+)*'$'\t' | judge "pre-commit" "$pin"
+  others=$(grep -o 'pre-commit==[0-9.]*' "$repo/README.md" | sort -u | grep -vxF "pre-commit==$pin" || true)
+  [ -z "$others" ] || printf '  ?      %-30s README has %s, CI %s\n' "pre-commit" "$(printf '%s' "$others" | tr '\n' ' ')" "$pin"
+}
+
+check_readme() {
+  echo "README.md"
+  local pin json
+  pin=$(sed -n 's/.*v=\(go1\.[0-9.]*\).*/\1/p' "$repo/README.md" | head -1)
+  curl -fsSL 'https://go.dev/dl/?mode=json&include=all' 2>/dev/null | jq -r '.[] | select(.stable) | .version' |
+    sed 's/^go//' | semver_desc | sed 's/^/go/' | judge "Go (company laptop example)" "$pin" go_time
+
+  pin=$(sed -n 's|.*nerd-fonts/releases/download/\(v[0-9.]*\)/.*|\1|p' "$repo/README.md" | head -1)
+  json=$(gh_api 'repos/ryanoasis/nerd-fonts/releases?per_page=10' 2>/dev/null || echo '[]')
+  judge "Nerd Font (Fedora standalone)" "$pin" < <(github_releases "$json")
+  if [ -n "$PICKED" ]; then
+    printf '%s' "$json" | jq -r --arg v "$PICKED" '.[] | select(.tag_name == $v) | .assets[]
+      | select(.name == "JetBrainsMono.tar.xz") | "         JetBrainsMono.tar.xz sha256 \(.digest | sub("^sha256:"; ""))"'
+  fi
+
+  pin=$(sed -n 's|.*gokcehan/lf/\(r[0-9]*\)/.*|\1|p' "$repo/README.md" | head -1)
+  cur_repo=gokcehan/lf
+  git ls-remote --tags --refs https://github.com/gokcehan/lf | awk -F/ '{ print $NF }' |
+    semver_desc r | judge "lf icons (optional step)" "$pin" tag_time
+}
+
+main() {
+  case "${1:-}" in
+    "") ;;
+    --days) days=${2:?--days needs a number} ;;
+    -h | --help)
+      awk 'NR > 2 && /^#/ { sub(/^# ?/, ""); print; next } NR > 2 { exit }' "$0"
+      exit 0
+      ;;
+    *)
+      echo "tools-outdated: unknown option $1" >&2
+      exit 2
+      ;;
+  esac
+  repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  goproxy=${GOPROXY:-}
+  goproxy=${goproxy%%[,|]*}
+  case "$goproxy" in http*) goproxy=${goproxy%/} ;; *) goproxy=https://proxy.golang.org ;; esac
+
+  local out
+  out=$(mktemp)
+  trap 'rm -f "$out"' EXIT
+  {
+    echo "tools-outdated: newest releases at least $days day(s) old"
+    echo
+    check_go_tools
+    echo
+    check_uv
+    echo
+    check_plugins
+    echo
+    check_pre_commit
+    echo
+    check_readme
+    echo
+    echo "Not checked here: GitHub Actions and pre-commit hook revisions (dependabot), Python minor (uv default, CI)."
+  } | tee "$out"
+  exit "$(grep -cE '^  (bump|MOVED) ' "$out" || true)"
+}
+
+# Sourced by the tests for judge/age_days; run otherwise.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi
