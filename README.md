@@ -1,8 +1,10 @@
 # workstation
 
 Configuration for the machines I work on (zsh, git and SSH baselines, pinned Go and Python
-tooling, setup and security checks), for four targets, from one repo. It is checked out as
-`~/.config/zsh`, because zsh loads its config from there (`ZDOTDIR`):
+tooling, setup and security checks), for four targets, from one repo. It is cloned as
+`~/.config/workstation`, and `install.sh` links `~/.config/zsh`, where zsh loads its config
+(`ZDOTDIR`), to the checkout. Paths below use `~/.config/zsh`, which works either way; machines
+set up before the rename have the checkout itself there:
 
 | Target | Notes | Setup |
 |--------|-------|-------|
@@ -64,18 +66,19 @@ to this repo's `.zprofile` (after step 2, because the installer follows `ZDOTDIR
 ### 2. The config
 
 ```sh
-git clone https://github.com/al-dann/workstation ~/.config/zsh
+git clone https://github.com/al-dann/workstation ~/.config/workstation
 ```
 
 HTTPS, because there is no SSH key yet; step 5 switches the remote to SSH.
 
 ```sh
-~/.config/zsh/install.sh --dry-run    # shows what it would do
-~/.config/zsh/install.sh
+~/.config/workstation/install.sh --dry-run    # shows what it would do
+~/.config/workstation/install.sh
 ```
 
-It creates `~/.zshenv`, `~/.gitconfig` and `~/.ssh/config` where they don't exist, and links
-`~/.config/git/config` and `~/.config/git/ignore` ([details](#what-installsh-sets-up)). It
+It links `~/.config/zsh` to the checkout, creates `~/.zshenv`, `~/.gitconfig` and
+`~/.ssh/config` where they don't exist, and links `~/.config/git/config` and
+`~/.config/git/ignore` ([details](#what-installsh-sets-up)). It
 never overwrites: anything in the way is printed as an `ACTION` line, with exit status 1.
 Fix each one and run it again until it ends with `Done`. On a new Mac the usual one is
 `~/.zprofile`, written by Homebrew or OrbStack: zsh no longer reads it once this config is
@@ -256,7 +259,7 @@ A machine imported from another Mac can still point into that Mac's home
 
 ```sh
 sudo dnf install zsh git jq neovim ripgrep fd-find fzf zoxide bat eza direnv shellcheck gh
-/Users/<you>/.config/zsh/install.sh
+/Users/<you>/.config/workstation/install.sh    # older Macs: /Users/<you>/.config/zsh/install.sh
 sudo usermod --shell "$(command -v zsh)" "$USER"
 ```
 

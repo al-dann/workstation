@@ -230,5 +230,14 @@ printf 'font-size = 14\nkeybind = alt+c=esc:c\n' >"$home/.config/ghostty/config"
 out=$(mac STUB_LAYOUT=British)
 check "alt+c set" "$out" "PASS  Ghostty Alt+C" "~/.config/ghostty/config"
 
+# A new install: cloned as ~/.config/workstation, install.sh links ~/.config/zsh to it.
+home2="$tmp/home2"
+mkdir -p "$home2/.config"
+cp -R "$zdir" "$home2/.config/workstation"
+(cd "$home2" && env -i PATH="$PATH" HOME="$home2" bash "$home2/.config/workstation/install.sh" >/dev/null 2>&1)
+out=$(cd "$home2" && env -i PATH="$PATH" HOME="$home2" TERM=dumb bash "$home2/.config/workstation/bin/zsh-doctor")
+check "clone as workstation, linked" "$out" "PASS  ~/.config/zsh" "links to the checkout ~/.config/workstation"
+check "clone as workstation, loads" "$out" "PASS  ZDOTDIR" "loaded"
+
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

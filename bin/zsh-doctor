@@ -120,6 +120,8 @@ elif [ -L "$zsh_dir" ]; then
       /Users/*) report PASS "$(tilde "$zsh_dir")" "links to the Mac checkout ($target)" ;;
       *) report INFO "$(tilde "$zsh_dir")" "links to $target, not the Mac checkout under /Users" ;;
     esac
+  elif [ -d "$zsh_dir/.git" ]; then
+    report PASS "$(tilde "$zsh_dir")" "links to the checkout $(tilde "$target")"
   else
     report INFO "$(tilde "$zsh_dir")" "symlink to $target"
   fi

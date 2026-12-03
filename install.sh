@@ -7,8 +7,9 @@
 #
 # Usage: ./install.sh [--dry-run]
 # In the OrbStack guest, run it from the macOS checkout, e.g.
-#   /Users/<you>/.config/zsh/install.sh
-# and ~/.config/zsh becomes a symlink to it.
+#   /Users/<you>/.config/workstation/install.sh
+# and ~/.config/zsh becomes a symlink to it. On the Mac, cloned as ~/.config/workstation,
+# it links ~/.config/zsh the same way.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
