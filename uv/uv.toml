@@ -1,0 +1,22 @@
+# ~/.config/uv/uv.toml — user-level uv settings (linked by install.sh).
+#
+# Project settings (pyproject.toml [tool.uv], uv.toml next to it) override these;
+# environment variables (UV_*) override both. Reference:
+# https://docs.astral.sh/uv/reference/settings/
+
+# install-uv pins this version on every machine; refuse to run an older uv.
+required-version = ">=0.13.10"
+
+# Only interpreters installed with `uv python install`: never the Homebrew,
+# python.org (gcloud's), Apple or Fedora system Pythons by accident.
+python-preference = "only-managed"
+
+# No interpreter downloads as a side effect of `uv run` / `uv sync`: a missing
+# version is an error; install it deliberately with `uv python install <version>`.
+python-downloads = "manual"
+
+# Cooldown: ignore package files uploaded to the index in the last 7 days, the same
+# policy as dependabot here. A project's uv.lock records it as
+# exclude-newer-span = "P7D". In a shared repo that doesn't use it, opt out in that
+# repo's .envrc (export UV_EXCLUDE_NEWER=false), or its lock churns for everyone else.
+exclude-newer = "7 days"

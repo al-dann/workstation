@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# install-uv — install the pinned uv release into ~/.local/bin. Idempotent.
+#
+# The version and the SHA-256 of each tarball are recorded here, like the Go tools in
+# tools/gup.json: every machine gets the same uv. When gh is logged in, the tarball's
+# GitHub build attestation is verified too. Works with macOS's bash 3.2, needs no admin.
+#
+# To upgrade: take a release that is at least 7 days old, copy the three checksums from
+# its .sha256 assets (or `gh release view <v> -R astral-sh/uv --json assets`), change
+# them here on a branch, then run this on each machine.
+#
+# Usage: install-uv
+set -euo pipefail
+
+version=0.13.10
+case "$(uname -s)-$(uname -m)" in
+  Darwin-arm64)
+    target=aarch64-apple-darwin
+    sha=e419bf07533bdbf48795fc793601c834dd79db57a8c49ce8e25cfe3a8639958d
+    ;;
+  Linux-aarch64)
+    target=aarch64-unknown-linux-gnu
+    sha=14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2
+    ;;
+  Linux-x86_64)
+    target=x86_64-unknown-linux-gnu
+    sha=bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c
+    ;;
+  *)
+    echo "install-uv: no pinned build for $(uname -s)-$(uname -m)" >&2
+    exit 1
+    ;;
+esac
+
+bin_dir="$HOME/.local/bin"
+if [ -x "$bin_dir/uv" ] && [ "$("$bin_dir/uv" --version 2>/dev/null | cut -d' ' -f2)" = "$version" ]; then
+  echo "ok      uv $version in $bin_dir"
+  exit 0
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+file="uv-$target.tar.gz"
+curl -fsSL --proto '=https' --tlsv1.2 -o "$tmp/$file" \
+  "https://github.com/astral-sh/uv/releases/download/$version/$file"
+
+if command -v sha256sum >/dev/null 2>&1; then
+  echo "$sha  $tmp/$file" | sha256sum -c --quiet -
+else
+  echo "$sha  $tmp/$file" | shasum -a 256 -c --quiet -
+fi
+
+# `gh auth token`, not `gh auth status`: status fails if any stored account is stale.
+if command -v gh >/dev/null 2>&1 && gh auth token >/dev/null 2>&1; then
+  gh attestation verify "$tmp/$file" --repo astral-sh/uv \
+    --signer-workflow astral-sh/uv/.github/workflows/release.yml >/dev/null
+  echo "verified build attestation (astral-sh/uv release workflow)"
+else
+  echo "note    gh not logged in: checksum verified, build attestation skipped"
+fi
+
+tar -xzf "$tmp/$file" -C "$tmp"
+mkdir -p "$bin_dir"
+for b in uv uvx; do
+  install -m 0755 "$tmp/uv-$target/$b" "$bin_dir/$b"
+done
+echo "installed uv $version in $bin_dir"
+
+# uv from Homebrew or a package manager next to this one breaks "one owner per tool".
+IFS=: read -r -a path_dirs <<<"$PATH"
+for d in "${path_dirs[@]}"; do
+  if [ "$d" != "$bin_dir" ] && [ -x "$d/uv" ]; then
+    echo "ACTION  another uv at $d/uv; remove it (brew uninstall uv / sudo dnf remove uv)" >&2
+  fi
+done
