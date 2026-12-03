@@ -37,6 +37,7 @@ fresh or locked-down machine gets a working shell and gains features as tools ap
 | `install.sh` | you, once per machine | Links and bootstrap files; never overwrites |
 | `bin/posture` | you, on demand (on PATH) | Read-only security check |
 | `bin/zsh-doctor` | you, on demand (on PATH) | Read-only check that this config is installed as described here |
+| `bin/tools-outdated` | you, before raising pins (on PATH) | Read-only: every version pinned here against the newest upstream release at least 7 days old |
 
 ## New Mac (personal)
 
@@ -404,7 +405,7 @@ may block or report unsigned binaries.
   tree leaves a broken Go ([go.dev/doc/install](https://go.dev/doc/install)).
 
   ```sh
-  v=go1.27.3   # current release from https://go.dev/dl/
+  v=go1.27.4   # current release from https://go.dev/dl/
   curl -fsSLO "https://go.dev/dl/${v}.darwin-arm64.tar.gz"
   shasum -a 256 "${v}.darwin-arm64.tar.gz"
   mkdir -p ~/.local && rm -rf ~/.local/go && tar -C ~/.local -xzf "${v}.darwin-arm64.tar.gz"
@@ -546,6 +547,13 @@ Each machine updates at its own pace with `gup update`, which writes nothing to 
 versions, is a repo change on a branch with a PR. Tools only one machine needs are installed with
 `go install` and stay out of it. `gup export --output` prints this machine's set as a starting
 point; drop its machine-only tools before committing.
+
+Raising pins: `tools-outdated` lists every version pinned in this repo (`tools/gup.json`,
+`bin/install-uv` with the new checksums, the plugin SHAs, the pre-commit pin, and the Go,
+Nerd Font and lf versions in this README) against the newest upstream release that is at
+least 7 days old, the cooldown dependabot uses for Actions and hooks. A `bump` line is a pin
+to raise on a branch, after reading the release notes; `MOVED` means a plugin tag no longer
+points at the pinned commit. Nothing updates or merges on its own.
 
 ### Python
 
@@ -708,7 +716,7 @@ No third-party plugin manager. `plugins.zsh` fetches each plugin at a **pinned c
 Upgrading is review-then-pin:
 
 ```sh
-zplugin-outdated                        # newest upstream tag per plugin
+zplugin-outdated                        # newest upstream tag per plugin (tools-outdated adds the 7-day rule)
 zplugin-diff zsh-vi-mode v0.13.0        # log + diffstat; prints the SHA to pin
 ```
 
@@ -792,7 +800,7 @@ Checks follow one rule: **guards** run on every commit, **judgements** run on de
 | Set | When | Hooks |
 |-----|------|-------|
 | Guards | every commit (`pre-commit install`) | gitleaks, private keys, large files, case conflicts, merge markers, YAML/TOML/JSON parse, shebangs, whitespace/EOF, `zsh -n`, conventional commit messages, blocks on committing `local.zsh`, `local.zshenv`, `.claude/`, `.copilot/`, `.gemini/`, `.local/`, `plugins/`, and on identity/credentials in `git/config` |
-| Judgements | `pre-commit run --hook-stage manual --all-files` | shellcheck, shfmt (diff and write), actionlint, status line, posture, zsh-doctor and `orb` wrapper tests |
+| Judgements | `pre-commit run --hook-stage manual --all-files` | shellcheck, shfmt (diff and write), actionlint, status line, posture, zsh-doctor, tools-outdated and `orb` wrapper tests |
 
 ```sh
 pre-commit install                                      # guards on commit + commit-msg

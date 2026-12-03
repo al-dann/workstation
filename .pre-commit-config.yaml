@@ -129,6 +129,13 @@ repos:
         files: ^(bin/|install\.sh$|\.zshenv$|\.zprofile$|\.zshrc$|plugins\.zsh$|tools/)
         pass_filenames: false
         stages: [manual]
+      - id: tools-outdated-tests
+        name: tools-outdated tests
+        entry: bash bin/test_tools-outdated.sh
+        language: system
+        files: ^bin/(tools-outdated|test_tools-outdated\.sh)$
+        pass_filenames: false
+        stages: [manual]
       - id: statusline-tests
         name: claude status line tests
         entry: bash claude/test_statusline.sh
