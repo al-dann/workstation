@@ -55,6 +55,15 @@ repos:
         files: (^|/)(\.zshenv|\.zshrc|\.zprofile|[^/]+\.zsh)$
         exclude: ^local\.zsh(env)?\.example$
 
+      # Offline: relative links and #anchors in the Markdown files resolve (GitHub's
+      # heading slugs). Reads every .md, so renaming a heading breaks the commit that does it.
+      - id: doc-links
+        name: Markdown links and anchors resolve
+        entry: bin/test_doc-links.py
+        language: python
+        files: \.md$
+        pass_filenames: false
+
       # Second layer behind .gitignore: that stops a careless `git add`, these stop
       # a forced one (`git add -f`).
       - id: no-local-zsh

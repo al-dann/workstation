@@ -87,7 +87,7 @@ done
 # ---------- git ----------
 # ~/.gitconfig must exist, or `git config --global` writes into this repo's git/config.
 if [ ! -e "$HOME/.gitconfig" ]; then
-  create "$HOME/.gitconfig" 600 '# Per-machine git settings: identity, signing, credentials (see README).
+  create "$HOME/.gitconfig" 600 '# Per-machine git settings: identity, signing, credentials (see docs/git-ssh.md).
 '
 else
   say "ok      $HOME/.gitconfig"
@@ -124,7 +124,7 @@ fi
 
 # ---------- summary ----------
 say ""
-say "Python: uv and its interpreters -> $zsh_dir/bin/install-uv (README, Python)"
+say "Python: uv and its interpreters -> $zsh_dir/bin/install-uv (docs/tools.md, Python)"
 say "Optional: Claude Code status line -> bash $zsh_dir/claude/install.sh"
 if [ "$problems" -gt 0 ]; then
   say "$problems item(s) need your attention (ACTION lines above)."

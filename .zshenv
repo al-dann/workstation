@@ -25,7 +25,7 @@ export GOPATH="$HOME/go"
 export GOTOOLCHAIN="auto"
 
 # ---------- Python ----------
-# uv owns interpreters, venvs and Python CLI tools (README, Python); its settings are
+# uv owns interpreters, venvs and Python CLI tools (docs/tools.md, Python); its settings are
 # in uv/uv.toml. These guard the pip binaries that come with other Pythons, e.g.
 # python.org's /usr/local/bin/pip3, which installs globally (no PEP 668 marker).
 # uv does not read PIP_* variables.

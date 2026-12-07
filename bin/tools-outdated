@@ -8,8 +8,8 @@
 #   ?      upstream lookup failed, or the pinned version is not listed upstream
 #   MOVED  a plugin's tag now points at another commit than the pinned SHA: investigate
 #
-# Covers tools/gup.json, bin/install-uv, plugins.zsh, the pre-commit pin (CI + README),
-# and the Go, Nerd Font and lf icons versions in README.md. GitHub Actions and pre-commit
+# Covers tools/gup.json, bin/install-uv, plugins.zsh, the pre-commit pin (CI + docs),
+# and the Go, Nerd Font and lf icons versions in docs/*.md. GitHub Actions and pre-commit
 # hook revisions are dependabot's. Needs curl, jq and git; uses `gh api` when gh has a
 # token (higher GitHub rate limit), else anonymous API calls. Changes nothing.
 # Exit status: the number of bump and MOVED lines.
@@ -87,6 +87,20 @@ github_releases() {
     sort -t$'\t' -k1,1rV
 }
 
+# Pins written in the docs (README.md, docs/*.md): the first match of a sed expression.
+doc_pin() { sed -n "$1" "$repo/README.md" "$repo"/docs/*.md 2>/dev/null | head -1; }
+go_pin() { doc_pin 's/.*v=\(go1\.[0-9.]*\).*/\1/p'; }
+font_pin() { doc_pin 's|.*nerd-fonts/releases/download/\(v[0-9.]*\)/.*|\1|p'; }
+lf_pin() { doc_pin 's|.*gokcehan/lf/\(r[0-9]*\)/.*|\1|p'; }
+
+# pin_found <label> <pin>: false, with a ? line, when the docs no longer carry the pin
+# (a moved or reworded line), so judge never compares against an empty version.
+pin_found() {
+  [ -n "$2" ] && return 0
+  printf '  ?      %-30s no pin found in README.md or docs/*.md\n' "$1"
+  return 1
+}
+
 check_go_tools() {
   echo "Go tools (tools/gup.json, via ${goproxy#https://})"
   local path ver name m names label
@@ -143,36 +157,45 @@ check_plugins() {
 }
 
 check_pre_commit() {
-  echo "pre-commit (.github/workflows/checks.yml, README)"
+  echo "pre-commit (.github/workflows/checks.yml, docs)"
   local pin others
   pin=$(sed -n 's/.*pre-commit==\([0-9.]*\).*/\1/p' "$repo/.github/workflows/checks.yml" | head -1)
   curl -fsSL https://pypi.org/pypi/pre-commit/json 2>/dev/null |
     jq -r '.releases | to_entries[] | select((.value | length) > 0 and all(.value[]; .yanked | not))
            | [.key, .value[0].upload_time_iso_8601] | @tsv' |
     sort -t$'\t' -k1,1rV | grep -E '^[0-9]+(\.[0-9]+)*'$'\t' | judge "pre-commit" "$pin"
-  others=$(grep -o 'pre-commit==[0-9.]*' "$repo/README.md" | sort -u | grep -vxF "pre-commit==$pin" || true)
-  [ -z "$others" ] || printf '  ?      %-30s README has %s, CI %s\n' "pre-commit" "$(printf '%s' "$others" | tr '\n' ' ')" "$pin"
+  others=$(grep -ho 'pre-commit==[0-9.]*' "$repo/README.md" "$repo"/docs/*.md | sort -u | grep -vxF "pre-commit==$pin" || true)
+  [ -z "$others" ] || printf '  ?      %-30s docs have %s, CI %s\n' "pre-commit" "$(printf '%s' "$others" | tr '\n' ' ')" "$pin"
 }
 
-check_readme() {
-  echo "README.md"
-  local pin json
-  pin=$(sed -n 's/.*v=\(go1\.[0-9.]*\).*/\1/p' "$repo/README.md" | head -1)
-  curl -fsSL 'https://go.dev/dl/?mode=json&include=all' 2>/dev/null | jq -r '.[] | select(.stable) | .version' |
-    sed 's/^go//' | semver_desc | sed 's/^/go/' | judge "Go (company laptop example)" "$pin" go_time
-
-  pin=$(sed -n 's|.*nerd-fonts/releases/download/\(v[0-9.]*\)/.*|\1|p' "$repo/README.md" | head -1)
-  json=$(gh_api 'repos/ryanoasis/nerd-fonts/releases?per_page=10' 2>/dev/null || echo '[]')
-  judge "Nerd Font (Fedora standalone)" "$pin" < <(github_releases "$json")
-  if [ -n "$PICKED" ]; then
-    printf '%s' "$json" | jq -r --arg v "$PICKED" '.[] | select(.tag_name == $v) | .assets[]
-      | select(.name == "JetBrainsMono.tar.xz") | "         JetBrainsMono.tar.xz sha256 \(.digest | sub("^sha256:"; ""))"'
+check_docs() {
+  echo "Docs (README.md, docs/*.md)"
+  local pin json label
+  label="Go (company laptop example)"
+  pin=$(go_pin)
+  if pin_found "$label" "$pin"; then
+    curl -fsSL 'https://go.dev/dl/?mode=json&include=all' 2>/dev/null | jq -r '.[] | select(.stable) | .version' |
+      sed 's/^go//' | semver_desc | sed 's/^/go/' | judge "$label" "$pin" go_time
   fi
 
-  pin=$(sed -n 's|.*gokcehan/lf/\(r[0-9]*\)/.*|\1|p' "$repo/README.md" | head -1)
-  cur_repo=gokcehan/lf
-  git ls-remote --tags --refs https://github.com/gokcehan/lf | awk -F/ '{ print $NF }' |
-    semver_desc r | judge "lf icons (optional step)" "$pin" tag_time
+  label="Nerd Font (Fedora standalone)"
+  pin=$(font_pin)
+  if pin_found "$label" "$pin"; then
+    json=$(gh_api 'repos/ryanoasis/nerd-fonts/releases?per_page=10' 2>/dev/null || echo '[]')
+    judge "$label" "$pin" < <(github_releases "$json")
+    if [ -n "$PICKED" ]; then
+      printf '%s' "$json" | jq -r --arg v "$PICKED" '.[] | select(.tag_name == $v) | .assets[]
+        | select(.name == "JetBrainsMono.tar.xz") | "         JetBrainsMono.tar.xz sha256 \(.digest | sub("^sha256:"; ""))"'
+    fi
+  fi
+
+  label="lf icons (optional step)"
+  pin=$(lf_pin)
+  if pin_found "$label" "$pin"; then
+    cur_repo=gokcehan/lf
+    git ls-remote --tags --refs https://github.com/gokcehan/lf | awk -F/ '{ print $NF }' |
+      semver_desc r | judge "$label" "$pin" tag_time
+  fi
 }
 
 main() {
@@ -207,7 +230,7 @@ main() {
     echo
     check_pre_commit
     echo
-    check_readme
+    check_docs
     echo
     echo "Not checked here: GitHub Actions and pre-commit hook revisions (dependabot), Python minor (uv default, CI)."
   } | tee "$out"

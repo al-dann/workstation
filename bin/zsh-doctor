@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2088  # '~/...' strings are display labels, not paths
-# zsh-doctor — read-only check that this repo is installed the way the README describes.
+# zsh-doctor — read-only check that this repo is installed the way the docs describe.
 #
 # Starts one login shell the way a new terminal window does (clean environment, so
 # nothing from the current shell leaks in) and inspects what that shell ends up with:
@@ -97,7 +97,7 @@ version_ge3() {
 # probe KEY -> every value the fresh shell printed for KEY, one per line.
 probe() { sed -n "s/^@@$1=//p" "$tmp/out"; }
 
-# Tools the README installs on every target. Missing ones are INFO, except these,
+# Tools the setup guides install on every target. Missing ones are INFO, except these,
 # which other parts of the config depend on.
 tools="git jq nvim bat eza fd fzf rg zoxide starship direnv lf go shellcheck pre-commit gh gup claude"
 needed="git jq fzf"
@@ -129,7 +129,7 @@ elif [ -d "$zsh_dir/.git" ]; then
   report PASS "$(tilde "$zsh_dir")" "git checkout"
   [ "$guest" -eq 1 ] && report WARN "$(tilde "$zsh_dir")" "a separate clone in the guest: run the Mac checkout's install.sh instead, so they never drift"
 else
-  report WARN "$(tilde "$zsh_dir")" "missing: zsh looks for the config there (README, step 2)"
+  report WARN "$(tilde "$zsh_dir")" "missing: zsh looks for the config there (docs/setup-mac-personal.md, step 2)"
 fi
 
 if [ ! -e "$HOME/.zshenv" ]; then
@@ -445,7 +445,7 @@ for f in "$zsh_dir/local.zshenv" "$zsh_dir/local.zsh"; do
 done
 
 # =====================================================================
-# Python: uv owns interpreters and tools (README, Python)
+# Python: uv owns interpreters and tools (docs/tools.md, Python)
 # =====================================================================
 section "Python"
 dst="$config_home/uv/uv.toml"
