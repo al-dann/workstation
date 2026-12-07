@@ -1,4 +1,4 @@
-# ~/.config/git/ignore — global gitignore (symlink to this file; see README).
+# ~/.config/git/ignore — global gitignore (symlink to this file; see docs/git-ssh.md).
 #
 # Git reads $XDG_CONFIG_HOME/git/ignore automatically, but ONLY while
 # core.excludesFile is unset: `git config --global --get core.excludesFile` must be empty.

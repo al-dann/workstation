@@ -1,4 +1,4 @@
-# ~/.config/git/config — shared git baseline (symlink to this file; see README).
+# ~/.config/git/config — shared git baseline (symlink to this file; see docs/git-ssh.md).
 #
 # Git reads this file BEFORE ~/.gitconfig, so anything in ~/.gitconfig wins.
 # Keep identity, signing, credential helpers and URL rewrites in ~/.gitconfig:

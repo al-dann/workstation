@@ -59,5 +59,17 @@ check "semver order, no pre-releases" "$out" "v1.10.0 v1.9.0 "
 out=$(printf 'r9\nr42\nr41\n' | semver_desc r | tr '\n' ' ')
 check "r-tags" "$out" "r42 r41 r9 "
 
+# The pins written in the docs are still where tools-outdated looks: moving or rewording
+# a line there must fail here, not turn into a silent "?" line.
+# shellcheck disable=SC2034  # read by doc_pin (sourced)
+repo="$(cd "$here/.." && pwd)"
+check "Go pin in the docs" "pin:$(go_pin)" "pin:go1."
+check "Nerd Font pin in the docs" "pin:$(font_pin)" "pin:v"
+check "lf icons pin in the docs" "pin:$(lf_pin)" "pin:r"
+out=$(grep -ho 'pre-commit==[0-9.]*' "$repo/README.md" "$repo"/docs/*.md | sort -u)
+check "pre-commit pin in the docs" "pin:$out" "pin:pre-commit=="
+out=$(pin_found t "")
+check "missing pin: ? line" "$out" "?      t"
+
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
