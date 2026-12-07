@@ -58,6 +58,25 @@ report() {
 }
 section() { printf '\n%s\n' "$1"; }
 has() { command -v "$1" >/dev/null 2>&1; }
+# macOS: the current keyboard layout's short name (British, US, ...), "" if unknown. A new
+# account may not have AppleCurrentKeyboardLayoutInputSourceID yet; the input source lists
+# still name the layout ("KeyboardLayout Name" = British; "U.S." becomes US, as in the ID).
+keyboard_layout() {
+  local id key name
+  id=$(defaults read com.apple.HIToolbox AppleCurrentKeyboardLayoutInputSourceID 2>/dev/null || true)
+  if [ -n "$id" ]; then
+    printf '%s\n' "${id##*.}"
+    return
+  fi
+  for key in AppleSelectedInputSources AppleEnabledInputSources AppleInputSourceHistory; do
+    name=$(defaults read com.apple.HIToolbox "$key" 2>/dev/null |
+      sed -n 's/.*"KeyboardLayout Name" = "\{0,1\}\([^";]*\)"\{0,1\};.*/\1/p' | head -1)
+    if [ -n "$name" ]; then
+      printf '%s\n' "$name" | tr -d '. '
+      return
+    fi
+  done
+}
 tilde() {
   case "$1" in
     "$HOME"/*) printf '~%s' "${1#"$HOME"}" ;;
@@ -677,9 +696,10 @@ if [ "$os" = Darwin ]; then
   fi
   # Alt+C (fzf: cd into a directory). With a non-US layout Ghostty sends Option+C as a
   # character (British: c-cedilla), so the binding never fires without one of two settings.
-  if [ -d /Applications/Ghostty.app ] || [ "${TERM_PROGRAM:-}" = ghostty ]; then
-    layout=$(defaults read com.apple.HIToolbox AppleCurrentKeyboardLayoutInputSourceID 2>/dev/null)
-    layout=${layout##*.}
+  # ~/Applications: a company laptop without admin rights installs apps there.
+  if [ -d /Applications/Ghostty.app ] || [ -d "$HOME/Applications/Ghostty.app" ] ||
+    [ "${TERM_PROGRAM:-}" = ghostty ]; then
+    layout=$(keyboard_layout)
     found=""
     for c in "$config_home/ghostty/config" "$config_home/ghostty/config.ghostty" \
       "$HOME/Library/Application Support/com.mitchellh.ghostty/config" \
@@ -694,7 +714,7 @@ if [ "$os" = Darwin ]; then
     if [ -n "$found" ]; then
       report PASS "Ghostty Alt+C" "set in $(tilde "$found")"
     elif [ -z "$layout" ]; then
-      report SKIP "Ghostty Alt+C" "could not read the keyboard layout"
+      report SKIP "Ghostty Alt+C" "could not read the keyboard layout; if Option+C types a character in Ghostty, add 'keybind = alt+c=esc:c' to $(tilde "$config_home/ghostty/config")"
     elif [ "$layout" = US ]; then
       report INFO "Ghostty Alt+C" "not set; needed only if Option+C types a character"
     else
