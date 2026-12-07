@@ -213,18 +213,42 @@ rm "$zdir"
 mv "$tmp/moved" "$zdir"
 
 # macOS: Ghostty's Alt+C with a non-US layout. uname and defaults are stubbed; Ghostty is
-# "running" via TERM_PROGRAM.
+# "running" via TERM_PROGRAM. The defaults stub answers the current layout ID from
+# STUB_LAYOUT, the selected input sources from STUB_NAME, and nothing else.
 mkdir -p "$tmp/mac"
 # shellcheck disable=SC2016  # literal script content
 printf '#!/bin/sh\ncase "$1" in -s) echo Darwin ;; -n) echo testmac ;; *) command -p uname "$@" ;; esac\n' >"$tmp/mac/uname"
 # shellcheck disable=SC2016  # literal script content
-printf '#!/bin/sh\necho "com.apple.keylayout.$STUB_LAYOUT"\n' >"$tmp/mac/defaults"
+cat >"$tmp/mac/defaults" <<'STUB'
+#!/bin/sh
+case "$3" in
+  AppleCurrentKeyboardLayoutInputSourceID)
+    [ -n "${STUB_LAYOUT:-}" ] || exit 1
+    echo "com.apple.keylayout.$STUB_LAYOUT"
+    ;;
+  AppleSelectedInputSources)
+    [ -n "${STUB_NAME:-}" ] || exit 1
+    printf '(\n    {\n        InputSourceKind = "Keyboard Layout";\n        "KeyboardLayout Name" = %s;\n    }\n)\n' "$STUB_NAME"
+    ;;
+  *) exit 1 ;;
+esac
+STUB
 chmod +x "$tmp/mac/uname" "$tmp/mac/defaults"
 mac() { doctor PATH="$tmp/mac:$PATH" TERM_PROGRAM=ghostty "$@"; }
 out=$(mac STUB_LAYOUT=British)
 check "alt+c missing, British" "$out" "WARN  Ghostty Alt+C" "British layout"
 out=$(mac STUB_LAYOUT=US)
 check "alt+c missing, US" "$out" "INFO  Ghostty Alt+C" "needed only if"
+out=$(mac STUB_NAME=British)
+check "layout from the input sources" "$out" "WARN  Ghostty Alt+C" "British layout"
+out=$(mac STUB_NAME='"U.S."')
+check "U.S. in the input sources is US" "$out" "INFO  Ghostty Alt+C" "needed only if"
+out=$(mac)
+check "layout unknown" "$out" "SKIP  Ghostty Alt+C" "if Option+C types a character"
+mkdir -p "$home/Applications/Ghostty.app"
+out=$(doctor PATH="$tmp/mac:$PATH" STUB_LAYOUT=British)
+check "Ghostty in ~/Applications" "$out" "WARN  Ghostty Alt+C" "British layout"
+rm -r "$home/Applications"
 mkdir -p "$home/.config/ghostty"
 printf 'font-size = 14\nkeybind = alt+c=esc:c\n' >"$home/.config/ghostty/config"
 out=$(mac STUB_LAYOUT=British)
