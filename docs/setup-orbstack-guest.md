@@ -18,7 +18,7 @@ A machine imported from another Mac can still point into that Mac's home
 
 ```sh
 sudo dnf install zsh git jq neovim ripgrep fd-find fzf zoxide bat eza direnv shellcheck gh
-/Users/<you>/.config/workstation/install.sh    # older Macs: /Users/<you>/.config/zsh/install.sh
+/Users/<you>/.config/workstation/install.sh
 sudo usermod --shell "$(command -v zsh)" "$USER"
 ```
 

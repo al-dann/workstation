@@ -27,7 +27,7 @@ EOF
 zsh reads `~/.zshenv` before `ZDOTDIR` is known, which is why it sources the repo's `.zshenv`
 itself; `.zprofile` and `.zshrc` are then read from `ZDOTDIR` automatically. Installers that
 follow `ZDOTDIR` (Homebrew's *Next steps*, for one) therefore write into this repo's
-`.zprofile`; `git -C ~/.config/zsh status` should stay clean.
+`.zprofile`; `git -C ~/.config/workstation status` should stay clean.
 
 **Global git baseline** — [`git/ignore`](../git/ignore) (files no repo should ever commit:
 OS metadata, editor swap files, per-user AI agent settings, direnv cache, `.local/` scratch,

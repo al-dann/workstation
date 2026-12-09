@@ -21,7 +21,7 @@ From step 2 on, `.zshenv` finds Homebrew in every new shell by itself. If you al
 the *Next steps*, the line went to `~/.zprofile` (before step 2; `install.sh` flags it) or
 to this repo's `.zprofile` (after step 2, because the installer follows `ZDOTDIR`;
 `zsh-doctor` flags it). Delete `~/.zprofile`, or undo the repo change with
-`git -C ~/.config/zsh checkout -- .zprofile`.
+`git -C ~/.config/workstation checkout -- .zprofile`.
 
 ## 2. The config
 
@@ -146,7 +146,7 @@ echo "$(git config user.email) $(<~/.ssh/id_ed25519.pub)" >| ~/.config/git/allow
 Switch this repo to SSH, then check:
 
 ```sh
-git -C ~/.config/zsh remote set-url origin git@github.com:al-dann/workstation.git
+git -C ~/.config/workstation remote set-url origin git@github.com:al-dann/workstation.git
 ssh -T git@github.com    # "Hi <you>! You've successfully authenticated ..."
 ```
 
@@ -163,9 +163,9 @@ keybind = alt+c=esc:c
 ```
 
 OrbStack: its setup appends `source ~/.orbstack/shell/init.zsh` to `$ZDOTDIR/.zprofile`,
-which after step 2 is this repo's file (`git -C ~/.config/zsh status` shows `.zprofile`
+which after step 2 is this repo's file (`git -C ~/.config/workstation status` shows `.zprofile`
 modified; `zsh-doctor` flags it). The line is not needed: `.zshenv` puts `orb` on PATH and
-adds its completions. Undo it with `git -C ~/.config/zsh checkout -- .zprofile`; OrbStack
+adds its completions. Undo it with `git -C ~/.config/workstation checkout -- .zprofile`; OrbStack
 does not add it again once removed. A colour theme per machine:
 [OrbStack machines in Ghostty](shell.md#orbstack-machines-in-ghostty).
 
@@ -178,7 +178,7 @@ isolated from one another's credentials.
 ## 7. Optional
 
 - Claude Code: the native installer (a binary in `~/.local/bin`), then its
-  [status line](shell.md#claude-code-status-line): `bash ~/.config/zsh/claude/install.sh`.
+  [status line](shell.md#claude-code-status-line): `bash ~/.config/workstation/claude/install.sh`.
 - `lf` icons, pinned to a release tag. lf shows them only with `set icons true` in its `lfrc`:
 
   ```sh
@@ -187,7 +187,7 @@ isolated from one another's credentials.
   echo 'set icons true' >>| ~/.config/lf/lfrc
   ```
 
-- Changing this repo: `pre-commit install` in `~/.config/zsh` ([Development](checks.md#development)).
+- Changing this repo: `pre-commit install` in `~/.config/workstation` ([Development](checks.md#development)).
 
 ## 8. Check
 

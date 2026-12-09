@@ -2,9 +2,10 @@
 
 Configuration for the machines I work on (zsh, git and SSH baselines, pinned Go and Python
 tooling, setup and security checks), for four targets, from one repo. It is cloned as
-`~/.config/workstation`, and `install.sh` links `~/.config/zsh`, where zsh loads its config
-(`ZDOTDIR`), to the checkout. The docs use `~/.config/zsh` in paths, which works either way; machines
-set up before the rename have the checkout itself there:
+`~/.config/workstation`, and `install.sh` links `~/.config/zsh` to it. That link is the fixed
+path the config is loaded through (`ZDOTDIR`, the SSH `Include`, the git and uv links), so
+keep it; commands that work on the repo use `~/.config/workstation`. Machines set up before
+the rename have the checkout itself at `~/.config/zsh`: see [Old layout](#old-layout).
 
 | Target | Notes | Setup |
 |--------|-------|-------|
@@ -53,9 +54,9 @@ fresh or locked-down machine gets a working shell and gains features as tools ap
 macOS and standalone Fedora pull; OrbStack guests use the Mac's checkout and skip the pull.
 
 ```sh
-old=$(git -C ~/.config/zsh rev-parse HEAD)
-git -C ~/.config/zsh pull                    # fast-forward only (git/config)
-git -C ~/.config/zsh diff --stat "$old" HEAD # what changed
+old=$(git -C ~/.config/workstation rev-parse HEAD)
+git -C ~/.config/workstation pull                    # fast-forward only (git/config)
+git -C ~/.config/workstation diff --stat "$old" HEAD # what changed
 ```
 
 Then, by what changed:
@@ -64,13 +65,32 @@ Then, by what changed:
 |---------|----|
 | anything | Start a new shell. Plugins whose pinned SHA changed are fetched again |
 | `install.sh` | Run it again, in each OrbStack guest too (idempotent; adds new links) |
-| `local.zshenv.example`, `local.zsh.example` | `git -C ~/.config/zsh diff "$old" HEAD -- '*.example'`; copy what applies into the local files |
+| `local.zshenv.example`, `local.zsh.example` | `git -C ~/.config/workstation diff "$old" HEAD -- '*.example'`; copy what applies into the local files |
 | `tools/gup.json` | `gup import --file="$ZDOTDIR/tools/gup.json"`, then `gup update`: import installs the recorded versions, which can be older than this machine's |
 | `bin/install-uv` | `install-uv`, in each OrbStack guest too (`zsh-doctor` warns when uv is older than the pin) |
 
 Packages themselves: `bubu` / `dnfur` (see [aliases](docs/tools.md#package-manager-aliases)), `gup update`
 ([Go tools](docs/tools.md#go-tools)) and `uv tool upgrade --all` ([Python](docs/tools.md#python)). Then `zsh-doctor`: a package update can rewrite a startup file
 (Homebrew, OrbStack) or add a second copy of a tool.
+
+## Old layout
+
+A Mac or Fedora machine set up before the rename has the checkout at `~/.config/zsh` (`zsh-doctor` says so
+with an `INFO` line). Move it, leaving the link behind, in a window you close afterwards:
+
+```sh
+mv ~/.config/zsh ~/.config/workstation && ln -s ~/.config/workstation ~/.config/zsh
+~/.config/workstation/install.sh --dry-run   # only "ok" lines
+```
+
+Nothing else changes: everything reaches the repo through the link. Then, in each OrbStack
+guest, whose link still points at the Mac's old path (it works, through the Mac's link):
+
+```sh
+rm ~/.config/zsh && /Users/<you>/.config/workstation/install.sh
+```
+
+Open a new window and run `zsh-doctor` on the Mac and in each guest.
 
 ## Credits and licence
 

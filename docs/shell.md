@@ -95,7 +95,7 @@ A two-line status bar for [Claude Code](https://claude.com/claude-code) sessions
 [`claude/`](../claude/). Wire it into `~/.claude/settings.json` (idempotent, merges only `statusLine`):
 
 ```sh
-bash ~/.config/zsh/claude/install.sh   # requires jq
+bash ~/.config/workstation/claude/install.sh   # requires jq
 ```
 
 See [`claude/README.md`](../claude/README.md).
