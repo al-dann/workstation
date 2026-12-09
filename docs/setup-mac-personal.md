@@ -114,7 +114,7 @@ there (ssh keeps the first value it finds, so the baseline below only fills gaps
 
 ```
 Host github.com
-  IdentityFile ~/.ssh/id_ed25519.pub   # the public key is enough: the agent holds the private one
+  IdentityFile ~/.ssh/id_ed25519       # the private key: ssh uses the agent's copy when it has one
   IdentitiesOnly yes
 ```
 
@@ -169,10 +169,9 @@ adds its completions. Undo it with `git -C ~/.config/workstation checkout -- .zp
 does not add it again once removed. A colour theme per machine:
 [OrbStack machines in Ghostty](shell.md#orbstack-machines-in-ghostty).
 
-Guests use the Mac's SSH agent, which is empty after a restart. With OrbStack installed, the
-first Mac shell after login loads every key whose passphrase is in the keychain
-(`ssh-add --apple-load-keychain`, in [`os/darwin.zsh`](../os/darwin.zsh)), so open a Mac window
-before pushing from a guest. Every guest can use every key in that agent: guests are not
+Guests use the Mac's SSH agent, which is empty after a restart. The first Mac shell after
+login loads every key whose passphrase is in the keychain (`ssh-add --apple-load-keychain`,
+in [`os/darwin.zsh`](../os/darwin.zsh)), so open a Mac window before pushing from a guest. Every guest can use every key in that agent: guests are not
 isolated from one another's credentials.
 
 ## 7. Optional

@@ -27,7 +27,7 @@ fresh or locked-down machine gets a working shell and gains features as tools ap
 | `aliases.zsh`, `fzf.zsh`, `bindings.zsh`, `plugins.zsh`, `prompt.zsh` | `.zshrc` | Modules |
 | `os/linux.zsh` | `.zshrc` on Linux | dnf update aliases |
 | `os/orbstack.zsh` | `.zshrc` inside an OrbStack guest | `DOCKER_HOST` for the host's engine |
-| `os/darwin.zsh` | `.zshrc` on macOS | brew update aliases; SSH keys into the agent after a restart (OrbStack); `orb` in Ghostty: colour theme per OrbStack machine |
+| `os/darwin.zsh` | `.zshrc` on macOS | brew update aliases; SSH keys into the agent after a restart (commit signing, OrbStack guests); `orb` in Ghostty: colour theme per OrbStack machine |
 | `local.zshenv` | end of `.zshenv` (every zsh) | Machine-local environment: proxy, CA bundle, `GOPRIVATE` (git-ignored; see `local.zshenv.example`) |
 | `local.zsh` | `.zshrc`, last | Machine-local interactive overrides (git-ignored; see `local.zsh.example`) |
 | `tools/gup.json` | `gup import --file=...` | Go CLI tools every machine gets; versions are the baseline |

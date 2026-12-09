@@ -184,7 +184,7 @@ refuse it
 
 ```
 Host github.com
-  IdentityFile ~/.ssh/id_ed25519.pub   # the public key is enough: the agent holds the private one
+  IdentityFile ~/.ssh/id_ed25519       # the private key: ssh uses the agent's copy when it has one
   IdentitiesOnly yes
 ```
 
