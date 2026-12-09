@@ -9,7 +9,7 @@ set up before the rename have the checkout itself there:
 | Target | Notes | Setup |
 |--------|-------|-------|
 | macOS, personal laptop | Admin rights, Homebrew | [New Mac](docs/setup-mac-personal.md), step by step |
-| macOS, company laptop | No admin rights, externally managed; everything installs under `$HOME` | [Company laptop](docs/setup-mac-company.md) |
+| macOS, company laptop | No admin rights, externally managed; everything installs under `$HOME` | [Company laptop](docs/setup-mac-company.md), step by step |
 | Fedora, OrbStack guest | Reached with `orb -m <machine>` from the macOS host | [New OrbStack guest](docs/setup-orbstack-guest.md), step by step |
 | Fedora, standalone | Same as the guest, plus fonts | [Fedora standalone](docs/setup-fedora.md) |
 

@@ -35,7 +35,7 @@ Other Pythons on a machine, and why they stay:
 | Python | Owner | Note |
 |---|---|---|
 | `~/.local/bin/python3` | uv | First on PATH; the one you get |
-| `/Library/Frameworks/Python.framework` (`/usr/local/bin/python3`) | gcloud (tarball install, macOS) | gcloud installs it, builds `~/.config/gcloud/virtenv` on it, and `gcloud components update` reinstalls it if missing. Don't remove it, and don't set `CLOUDSDK_PYTHON`: that skips the virtenv |
+| `/Library/Frameworks/Python.framework` (`/usr/local/bin/python3`) | gcloud (tarball install, macOS) | gcloud installs it, builds `~/.config/gcloud/virtenv` on it, and `gcloud components update` reinstalls it if missing. Don't remove it, and don't set `CLOUDSDK_PYTHON`: that skips the virtenv. Without admin rights it can't be installed: `CLOUDSDK_PYTHON` names uv's Python instead ([company laptop](setup-mac-company.md#6-gcloud)) |
 | `~/google-cloud-sdk/platform/bundledpythonunix` | gcloud (tarball install, Linux) | The launcher picks it before anything on PATH; nothing to do |
 | `/usr/bin/python3` | macOS (Xcode CLT) / Fedora | System's; dnf needs Fedora's |
 | Homebrew `python@3.x` | Homebrew, as a dependency | Not installed on request; `brew uses --installed python@3.x` shows what pulls it in |
