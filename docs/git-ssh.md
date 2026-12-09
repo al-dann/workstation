@@ -76,7 +76,7 @@ above it override the defaults:
 
 ```
 Host github.com
-  IdentityFile ~/.ssh/id_ed25519.pub   # the public key is enough when the agent holds the private one
+  IdentityFile ~/.ssh/id_ed25519       # ssh uses the agent's copy when it has one, else reads this file
   IdentitiesOnly yes
 
 Match all
@@ -85,6 +85,11 @@ Match all
 
 `~/.config/workstation/ssh/baseline.conf` works as well on a machine with that checkout
 (`install.sh` and `zsh-doctor` accept either); an OrbStack guest has only `~/.config/zsh`.
+
+Name the **private** key where it is on disk: ssh asks the agent first and otherwise reads
+the file, takes the passphrase from the keychain and adds the key to the agent
+(`AddKeysToAgent`). A `.pub` path works only while the agent already holds the key, as in an
+OrbStack guest; with an empty agent ssh has no key to offer.
 
 `IdentitiesOnly` and connection sharing (`ControlMaster`) are per host on purpose: a global
 `IdentitiesOnly` offers no keys where they exist only in an agent (the OrbStack guest uses the Mac's
