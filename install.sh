@@ -115,7 +115,7 @@ if [ ! -e "$HOME/.ssh/config" ]; then
   create "$HOME/.ssh/config" 600 "# Host-specific settings go ABOVE the baseline include (first value wins).
 
 $ssh_include"
-elif grep -q 'zsh/ssh/baseline.conf' "$HOME/.ssh/config"; then
+elif grep -Eq '(zsh|workstation)/ssh/baseline\.conf' "$HOME/.ssh/config"; then
   say "ok      $HOME/.ssh/config (includes the baseline)"
 else
   warn "add these lines at the END of $HOME/.ssh/config:"

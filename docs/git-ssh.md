@@ -83,6 +83,9 @@ Match all
   Include ~/.config/zsh/ssh/baseline.conf
 ```
 
+`~/.config/workstation/ssh/baseline.conf` works as well on a machine with that checkout
+(`install.sh` and `zsh-doctor` accept either); an OrbStack guest has only `~/.config/zsh`.
+
 `IdentitiesOnly` and connection sharing (`ControlMaster`) are per host on purpose: a global
 `IdentitiesOnly` offers no keys where they exist only in an agent (the OrbStack guest uses the Mac's
 forwarded agent), and a shared master socket lets any process running as you reuse an

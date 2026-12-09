@@ -593,28 +593,32 @@ section "SSH"
 f="$HOME/.ssh/config"
 if [ ! -f "$f" ]; then
   report WARN "~/.ssh/config" "missing; run install.sh"
-elif ! grep -q 'zsh/ssh/baseline.conf' "$f"; then
+elif ! grep -Eq '(zsh|workstation)/ssh/baseline\.conf' "$f"; then
   report WARN "~/.ssh/config" "does not include the baseline; run install.sh, it prints the lines to add"
 else
   # The include must sit under `Match all` (inside a Host block it applies to that host
   # only) and come last (ssh keeps the first value, so the baseline would beat later hosts).
+  # Either path reaches the repo: ~/.config/zsh (the link) or ~/.config/workstation.
   out=$(awk '
     tolower($1) == "host" || tolower($1) == "match" { last = tolower($0); if (inc) after++ }
-    tolower($1) == "include" && /zsh\/ssh\/baseline\.conf/ { inc = 1; scope = last }
+    tolower($1) == "include" && /(zsh|workstation)\/ssh\/baseline\.conf/ { inc = 1; scope = last; path = $2 }
     END {
       if (!inc) print "none"
       if (scope !~ /^[[:space:]]*match[[:space:]]+all[[:space:]]*(#.*)?$/ && scope != "") print "scope"
       if (after) print "after"
+      if (inc) print "path=" path
     }' "$f")
-  case "$out" in
+  inc_path=$(printf '%s\n' "$out" | sed -n 's/^path=//p')
+  inc_file=${inc_path/#\~/$HOME}
+  case "$(printf '%s\n' "$out" | grep -v '^path=')" in
     *none*) report WARN "~/.ssh/config" "the baseline Include is commented out; run install.sh, it prints the lines to add" ;;
     *scope*) report WARN "~/.ssh/config" "the baseline Include is inside a Host block, so it applies to that host only; put 'Match all' above it" ;;
     *after*) report WARN "~/.ssh/config" "Host/Match blocks after the baseline Include: the baseline's values win there; move the Include to the end" ;;
     *)
-      if [ -r "$zsh_dir/ssh/baseline.conf" ]; then
-        report PASS "~/.ssh/config" "baseline included last, for all hosts"
+      if [ -r "$inc_file" ]; then
+        report PASS "~/.ssh/config" "baseline included last, for all hosts ($inc_path)"
       else
-        report WARN "~/.ssh/config" "includes the baseline, but $(tilde "$zsh_dir")/ssh/baseline.conf is not readable"
+        report WARN "~/.ssh/config" "includes the baseline as $inc_path, which is not readable"
       fi
       ;;
   esac
