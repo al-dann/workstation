@@ -122,7 +122,7 @@ tools="git jq nvim bat eza fd fzf rg zoxide starship direnv lf go shellcheck pre
 needed="git jq fzf"
 
 printf 'zsh-doctor: %s%s on %s, repo %s\n' "$os" "$([ "$guest" -eq 1 ] && printf ' (OrbStack guest)')" \
-  "$(uname -n)" "$(tilde "$repo")"
+  "$(uname -n)" "$(tilde "$(cd "$repo" && pwd -P)")" # the checkout, not the ~/.config/zsh link
 
 # =====================================================================
 # Bootstrap: does a new shell find this config at all?

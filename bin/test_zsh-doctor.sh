@@ -267,6 +267,8 @@ cp -R "$zdir" "$home2/.config/workstation"
 (cd "$home2" && env -i PATH="$PATH" HOME="$home2" bash "$home2/.config/workstation/install.sh" >/dev/null 2>&1)
 out=$(cd "$home2" && env -i PATH="$PATH" HOME="$home2" TERM=dumb bash "$home2/.config/workstation/bin/zsh-doctor")
 check "clone as workstation, linked" "$out" "PASS  ~/.config/zsh" "links to the checkout ~/.config/workstation"
+out=$(cd "$home2" && env -i PATH="$PATH" HOME="$home2" TERM=dumb bash "$home2/.config/zsh/bin/zsh-doctor")
+check "run through the link, header names the checkout" "$out" "zsh-doctor:" "/.config/workstation"
 check "clone as workstation, loads" "$out" "PASS  ZDOTDIR" "loaded"
 absent "clone as workstation, no old-layout note" "$out" "before the rename"
 check "clone as workstation, ssh include via zsh" "$out" "PASS  ~/.ssh/config" "~/.config/zsh/ssh/baseline.conf"
