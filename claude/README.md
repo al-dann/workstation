@@ -47,7 +47,7 @@ The `statusLine.command` in `~/.claude/settings.json` is run **through a shell**
 and creating `~/.claude/` if needed — so it's safe to run before Claude Code is even installed:
 
 ```sh
-bash ~/.config/zsh/claude/install.sh   # requires jq
+bash ~/.config/workstation/claude/install.sh   # requires jq
 ```
 
 ---
@@ -78,7 +78,7 @@ they abbreviate normally to `/U/y/…`.
 ## Testing
 
 ```sh
-bash ~/.config/zsh/claude/test_statusline.sh
+bash ~/.config/workstation/claude/test_statusline.sh
 ```
 
 Pipes 19 mock JSON payloads through the script and asserts the model name, effort suffix, shortened CWD,

@@ -136,7 +136,13 @@ elif [ -L "$zsh_dir" ]; then
   target=$(readlink "$zsh_dir")
   if [ "$guest" -eq 1 ]; then
     case "$target" in
-      /Users/*) report PASS "$(tilde "$zsh_dir")" "links to the Mac checkout ($target)" ;;
+      /Users/*)
+        report PASS "$(tilde "$zsh_dir")" "links to the Mac checkout ($target)"
+        # The Mac moved its checkout to ~/.config/workstation; this link still goes the old way.
+        if [ -L "$target" ]; then
+          report INFO "$(tilde "$zsh_dir")" "$target is itself a link to $(readlink "$target"); relink: rm $(tilde "$zsh_dir") && $(readlink "$target")/install.sh"
+        fi
+        ;;
       *) report INFO "$(tilde "$zsh_dir")" "links to $target, not the Mac checkout under /Users" ;;
     esac
   elif [ -d "$zsh_dir/.git" ]; then
@@ -146,6 +152,7 @@ elif [ -L "$zsh_dir" ]; then
   fi
 elif [ -d "$zsh_dir/.git" ]; then
   report PASS "$(tilde "$zsh_dir")" "git checkout"
+  [ "$guest" -eq 0 ] && report INFO "$(tilde "$zsh_dir")" "the layout from before the rename; to move it: README.md, Old layout"
   [ "$guest" -eq 1 ] && report WARN "$(tilde "$zsh_dir")" "a separate clone in the guest: run the Mac checkout's install.sh instead, so they never drift"
 else
   report WARN "$(tilde "$zsh_dir")" "missing: zsh looks for the config there (docs/setup-mac-personal.md, step 2)"

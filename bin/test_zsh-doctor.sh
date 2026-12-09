@@ -60,6 +60,7 @@ check "ssh config missing" "$out" "WARN  ~/.ssh/config" "missing"
 out=$(doctor)
 check "bootstrap" "$out" "PASS  ~/.zshenv" "sets ZDOTDIR"
 check "checkout" "$out" "PASS  ~/.config/zsh" "git checkout"
+check "checkout, old layout" "$out" "INFO  ~/.config/zsh" "before the rename"
 # Host-dependent: GitHub's Ubuntu runners have a group-writable Linuxbrew, which .zshenv
 # detects; compinit then asks about insecure directories, and the doctor rightly reports both.
 if printf '%s\n' "$out" | grep -q '^WARN  Completion dirs'; then
@@ -262,6 +263,7 @@ cp -R "$zdir" "$home2/.config/workstation"
 out=$(cd "$home2" && env -i PATH="$PATH" HOME="$home2" TERM=dumb bash "$home2/.config/workstation/bin/zsh-doctor")
 check "clone as workstation, linked" "$out" "PASS  ~/.config/zsh" "links to the checkout ~/.config/workstation"
 check "clone as workstation, loads" "$out" "PASS  ZDOTDIR" "loaded"
+absent "clone as workstation, no old-layout note" "$out" "before the rename"
 
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
